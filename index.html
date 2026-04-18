@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mdfy — run your own mind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #1a1714;
+    --ink-soft: #3d372f;
+    --paper: #f3ede1;
+    --paper-warm: #ece3d2;
+    --paper-deep: #e3d8c1;
+    --accent: #c1341e;
+    --accent-soft: #e85d3f;
+    --muted: #8a7f6d;
+    --line: #c9bfa8;
+    --highlight: #fff3b8;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-variation-settings: "opsz" 14;
+    line-height: 1.55;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(193, 52, 30, 0.04) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(26, 23, 20, 0.05) 0%, transparent 50%);
+  }
+
+  /* Grain overlay */
+  body::before{
+    content:'';
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:100;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.15'/%3E%3C/svg%3E");
+  }
+
+  ::selection{ background: var(--accent); color: var(--paper); }
+
+  /* ============ NAV ============ */
+  nav{
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    padding: 18px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(243, 237, 225, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.3s;
+  }
+  nav.scrolled{ border-color: var(--line); }
+  nav .logo{
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    font-variation-settings: "opsz" 144;
+  }
+  nav .logo span{ color: var(--accent); }
+  nav ul{ display:flex; gap: 28px; list-style: none; }
+  nav ul a{
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    position: relative;
+    padding-bottom: 3px;
+    transition: color 0.2s;
+  }
+  nav ul a::after{
+    content:'';
+    position:absolute;
+    bottom:0; left:0;
+    width: 0;
+    height: 1px;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+  nav ul a:hover{ color: var(--ink); }
+  nav ul a:hover::after{ width: 100%; }
+
+  /* ============ HERO ============ */
+  .hero{
+    min-height: 100vh;
+    padding: 140px 40px 80px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 80px;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .hero-label{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.1s forwards;
+  }
+  .hero-label::before{
+    content:'';
+    display:inline-block;
+    width: 40px; height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1{
+    font-family: 'Fraunces', serif;
+    font-variation-settings: "opsz" 144;
+    font-size: clamp(56px, 9vw, 132px);
+    font-weight: 300;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    margin-bottom: 36px;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.2s forwards;
+  }
+  .hero h1 em{
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .hero h1 .run{
+    display: inline-block;
+    position: relative;
+  }
+  .hero h1 .run::after{
+    content:'';
+    position: absolute;
+    bottom: 0.08em;
+    left: 0; right: 0;
+    height: 0.12em;
+    background: var(--highlight);
+    z-index: -1;
+    transform: skew(-4deg);
+  }
+
+  .hero-sub{
+    font-size: 19px;
+    color: var(--ink-soft);
+    max-width: 540px;
+    margin-bottom: 44px;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.4s forwards;
+  }
+  .hero-sub strong{
+    font-weight: 500;
+    color: var(--ink);
+    font-style: italic;
+  }
+
+  .hero-cta{
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.55s forwards;
+  }
+  .btn{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 16px 28px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary{
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn-primary:hover{
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--accent);
+  }
+  .btn-ghost{
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .btn-ghost:hover{
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* Hero visual - the floating md manuscript */
+  .hero-visual{
+    position: relative;
+    height: 560px;
+    opacity: 0;
+    animation: fadeIn 1.2s 0.6s forwards;
+  }
+  .md-card{
+    position: absolute;
+    background: var(--paper-warm);
+    border: 1px solid var(--line);
+    padding: 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    box-shadow: 0 20px 40px -20px rgba(26,23,20,0.2);
+    transition: transform 0.5s cubic-bezier(.2,.8,.2,1);
+  }
+  .md-card .hash{ color: var(--accent); font-weight: 700; }
+  .md-card .bullet{ color: var(--muted); }
+  .md-card .hlt{ background: var(--highlight); padding: 0 3px; }
+
+  .md-1{
+    top: 0; left: 10%;
+    width: 280px;
+    transform: rotate(-3deg);
+    z-index: 3;
+  }
+  .md-2{
+    top: 110px; right: 0;
+    width: 260px;
+    transform: rotate(4deg);
+    z-index: 2;
+    background: var(--paper-deep);
+  }
+  .md-3{
+    bottom: 40px; left: 0;
+    width: 300px;
+    transform: rotate(-2deg);
+    z-index: 1;
+    background: var(--ink);
+    color: var(--paper-warm);
+    border-color: var(--ink);
+  }
+  .md-3 .hash{ color: var(--accent-soft); }
+  .md-3 .bullet{ color: var(--paper-deep); opacity: 0.6; }
+  .md-3 .hlt{ background: var(--accent); color: var(--paper); }
+
+  .md-card:hover{ transform: rotate(0) scale(1.04); z-index: 10; }
+
+  /* Blinking cursor */
+  .cursor{
+    display: inline-block;
+    width: 0.55em;
+    height: 1em;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink{ 50%{ opacity: 0; } }
+
+  /* ============ SECTIONS ============ */
+  section{ padding: 140px 40px; position: relative; }
+  .container{ max-width: 1200px; margin: 0 auto; }
+
+  .section-label{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::before{
+    content:'';
+    display:inline-block;
+    width: 40px; height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title{
+    font-family: 'Fraunces', serif;
+    font-variation-settings: "opsz" 144;
+    font-size: clamp(40px, 6vw, 76px);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 32px;
+    max-width: 900px;
+  }
+  .section-title em{ font-style: italic; color: var(--accent); }
+
+  .section-lead{
+    font-size: 20px;
+    max-width: 680px;
+    color: var(--ink-soft);
+    margin-bottom: 80px;
+  }
+
+  /* ============ CONCEPT SHIFT ============ */
+  .shift{
+    background: var(--ink);
+    color: var(--paper);
+    position: relative;
+    overflow: hidden;
+  }
+  .shift .section-label{ color: var(--accent-soft); }
+  .shift .section-label::before{ background: var(--accent-soft); }
+  .shift .section-title em{ color: var(--accent-soft); }
+
+  .shift-grid{
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 40px;
+    align-items: center;
+    margin-top: 80px;
+  }
+  .shift-col{
+    padding: 48px;
+    border: 1px solid rgba(243, 237, 225, 0.15);
+  }
+  .shift-col h4{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0.6;
+  }
+  .shift-col .big{
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 300;
+    line-height: 1.2;
+    font-style: italic;
+    letter-spacing: -0.02em;
+  }
+  .shift-col.to{
+    background: var(--paper);
+    color: var(--ink);
+    border-color: var(--paper);
+  }
+  .shift-col.to h4{ color: var(--accent); opacity: 1; }
+  .shift-col.to .big strong{ color: var(--accent); font-weight: 500; font-style: normal; }
+
+  .shift-arrow{
+    font-family: 'Fraunces', serif;
+    font-size: 48px;
+    color: var(--accent-soft);
+  }
+
+  /* ============ FILES TIER ============ */
+  .files-intro{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    margin-bottom: 100px;
+  }
+
+  .files-grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .file-tile{
+    background: var(--paper-warm);
+    border: 1px solid var(--line);
+    padding: 32px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(.2,.8,.2,1);
+  }
+  .file-tile:hover{
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--ink);
+    background: var(--paper);
+  }
+  .file-tile .num{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+  }
+  .file-tile .fname{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 16px 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .file-tile .fname::before{
+    content: '';
+    display: inline-block;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .file-tile h3{
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  .file-tile p{
+    font-size: 15px;
+    color: var(--ink-soft);
+    margin-bottom: 20px;
+  }
+  .file-tile ul{
+    list-style: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .file-tile ul li{
+    padding: 4px 0;
+    padding-left: 16px;
+    position: relative;
+  }
+  .file-tile ul li::before{
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* ============ PLAYGROUND ============ */
+  .playground{
+    background: var(--paper-warm);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .playground-wrap{
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 48px;
+    margin-top: 60px;
+  }
+
+  .pg-input{
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 36px;
+  }
+
+  .pg-step{
+    margin-bottom: 28px;
+  }
+  .pg-step label{
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+  }
+  .pg-step label .num{
+    color: var(--accent);
+    margin-right: 8px;
+    font-weight: 700;
+  }
+  .pg-step .hint{
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .pg-step textarea, .pg-step input[type="text"]{
+    width: 100%;
+    background: var(--paper-warm);
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .pg-step textarea:focus, .pg-step input:focus{
+    border-color: var(--accent);
+  }
+  .pg-step textarea{ min-height: 60px; }
+
+  .chip-row{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 8px 14px;
+    background: var(--paper-warm);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s;
+  }
+  .chip:hover{ border-color: var(--ink); }
+  .chip.active{
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .pg-output{
+    position: relative;
+  }
+  .pg-output-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .pg-tabs{
+    display: flex;
+    gap: 2px;
+  }
+  .pg-tab{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    background: var(--paper-deep);
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-bottom: none;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .pg-tab.active{
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .pg-actions{
+    display: flex;
+    gap: 8px;
+  }
+  .icon-btn{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 8px 12px;
+    background: transparent;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover{ border-color: var(--ink); color: var(--ink); }
+  .icon-btn.flash{ background: var(--accent); color: var(--paper); border-color: var(--accent); }
+
+  .pg-file{
+    background: var(--ink);
+    color: var(--paper-warm);
+    padding: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    min-height: 520px;
+    max-height: 680px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    position: relative;
+  }
+  .pg-file::-webkit-scrollbar{ width: 6px; }
+  .pg-file::-webkit-scrollbar-track{ background: transparent; }
+  .pg-file::-webkit-scrollbar-thumb{ background: var(--ink-soft); }
+
+  .pg-file .h1{ color: var(--accent-soft); font-weight: 700; font-size: 18px; }
+  .pg-file .h2{ color: var(--paper); font-weight: 700; }
+  .pg-file .h3{ color: var(--paper); font-weight: 500; }
+  .pg-file .dim{ color: var(--muted); font-style: italic; }
+  .pg-file .bullet{ color: var(--accent-soft); }
+  .pg-file .quote{ color: var(--paper-deep); font-style: italic; }
+
+  /* ============ HOW IT WORKS ============ */
+  .flow{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-top: 80px;
+    position: relative;
+  }
+  .flow-step{
+    padding: 36px 24px 36px 0;
+    position: relative;
+  }
+  .flow-step::before{
+    content:'';
+    position: absolute;
+    top: 36px; bottom: 36px;
+    left: -1px;
+    width: 1px;
+    background: var(--line);
+  }
+  .flow-step:first-child::before{ display: none; }
+  .flow-step:not(:first-child){ padding-left: 36px; }
+  .flow-step .step-num{
+    font-family: 'Fraunces', serif;
+    font-variation-settings: "opsz" 144;
+    font-size: 72px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+  .flow-step h4{
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .flow-step p{
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+
+  /* ============ PRINCIPLES ============ */
+  .principles{
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .principles .section-label{ color: var(--accent-soft); }
+  .principles .section-label::before{ background: var(--accent-soft); }
+
+  .principle-list{
+    margin-top: 60px;
+  }
+  .principle{
+    padding: 36px 0;
+    border-top: 1px solid rgba(243, 237, 225, 0.15);
+    display: grid;
+    grid-template-columns: 60px 1fr 2fr;
+    gap: 40px;
+    align-items: baseline;
+    transition: padding 0.3s;
+  }
+  .principle:hover{ padding-left: 20px; }
+  .principle:last-child{ border-bottom: 1px solid rgba(243, 237, 225, 0.15); }
+  .principle .p-num{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent-soft);
+    letter-spacing: 0.15em;
+  }
+  .principle .p-title{
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 300;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .principle .p-title em{ font-style: italic; color: var(--accent-soft); }
+  .principle .p-body{
+    font-size: 16px;
+    color: var(--paper-deep);
+    line-height: 1.6;
+  }
+
+  /* ============ CLOSING ============ */
+  .closing{
+    text-align: center;
+    padding: 180px 40px;
+  }
+  .closing .section-title{
+    margin-left: auto;
+    margin-right: auto;
+    font-size: clamp(48px, 8vw, 108px);
+  }
+  .closing .sig{
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--muted);
+    margin-top: 40px;
+  }
+  .closing .one-line{
+    display: inline-block;
+    padding: 14px 28px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    margin-top: 48px;
+    letter-spacing: 0.05em;
+  }
+
+  footer{
+    padding: 40px;
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  /* ============ ANIMATIONS ============ */
+  @keyframes fadeUp{
+    from{ opacity: 0; transform: translateY(24px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn{
+    from{ opacity: 0; }
+    to{ opacity: 1; }
+  }
+
+  .reveal{ opacity: 0; transform: translateY(40px); transition: opacity 1s, transform 1s; }
+  .reveal.visible{ opacity: 1; transform: translateY(0); }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px){
+    nav{ padding: 16px 20px; }
+    nav ul{ display: none; }
+    .hero{ grid-template-columns: 1fr; gap: 60px; padding: 120px 20px 60px; }
+    .hero-visual{ height: 400px; }
+    .md-1, .md-2, .md-3{ width: 220px; font-size: 10.5px; padding: 18px; }
+    section{ padding: 80px 20px; }
+    .shift-grid{ grid-template-columns: 1fr; }
+    .shift-arrow{ transform: rotate(90deg); text-align: center; }
+    .files-intro{ grid-template-columns: 1fr; gap: 40px; margin-bottom: 60px; }
+    .files-grid{ grid-template-columns: 1fr; }
+    .playground-wrap{ grid-template-columns: 1fr; }
+    .flow{ grid-template-columns: 1fr; }
+    .flow-step{ padding: 24px 0 !important; border-top: 1px solid var(--line); }
+    .flow-step::before{ display: none; }
+    .flow-step:first-child{ border-top: none; }
+    .principle{ grid-template-columns: 1fr; gap: 12px; padding: 28px 0; }
+    .principle:hover{ padding-left: 0; }
+    footer{ padding: 30px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="logo">md<span>.</span>fy</div>
+  <ul>
+    <li><a href="#concept">concept</a></li>
+    <li><a href="#files">files</a></li>
+    <li><a href="#playground">playground</a></li>
+    <li><a href="#how">how</a></li>
+  </ul>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div>
+    <div class="hero-label">manual // v.001 // 2026</div>
+    <h1>Understand your mind —<br>or <em class="run"><span class="run">run</span></em> it.<span class="cursor"></span></h1>
+    <p class="hero-sub">
+      <strong>mdfication</strong> is the practice of externalizing how you think, decide, and create into structured <code style="font-family:'JetBrains Mono',monospace;background:var(--paper-warm);padding:2px 6px;border:1px solid var(--line);">.md</code> files — so an AI can run a version of your mind when you are not there.
+    </p>
+    <div class="hero-cta">
+      <a href="#playground" class="btn btn-primary">Begin md-fying →</a>
+      <a href="#concept" class="btn btn-ghost">What is this?</a>
+    </div>
+  </div>
+
+  <div class="hero-visual" aria-hidden="true">
+    <div class="md-card md-1">
+<span class="hash"># Style.md</span>
+
+<span class="bullet">-</span> clear, precise
+<span class="bullet">-</span> <span class="hlt">no fluff</span>
+<span class="bullet">-</span> insight &gt; length
+<span class="bullet">-</span> structure &gt; narrative
+    </div>
+    <div class="md-card md-2">
+<span class="hash">## Decisions.md</span>
+
+<span class="bullet">-</span> long-term leverage
+<span class="bullet">-</span> avoid low-signal
+<span class="bullet">-</span> <span class="hlt">clarity &gt; complexity</span>
+    </div>
+    <div class="md-card md-3">
+<span class="hash">### Principles.md</span>
+
+<span class="bullet">-</span> truth over comfort
+<span class="bullet">-</span> <span class="hlt">simplicity &gt; sophistication</span>
+<span class="bullet">-</span> depth over speed
+    </div>
+  </div>
+</header>
+
+<!-- ============ CONCEPT / SHIFT ============ -->
+<section id="concept" class="shift">
+  <div class="container">
+    <div class="section-label reveal">the shift // 01</div>
+    <h2 class="section-title reveal">Your mind is not<br>just identity. It's <em>structure<br>that can be run.</em></h2>
+    <p class="section-lead reveal" style="color: rgba(243,237,225,0.75);">
+      Most people use AI as a chatbot. The ones who compound use it as an extension of a system they maintain. That system is made of <em style="font-style:italic;color:var(--accent-soft)">.md</em> files — each one a small, executable piece of how they operate.
+    </p>
+
+    <div class="shift-grid">
+      <div class="shift-col from reveal">
+        <h4>From</h4>
+        <div class="big">thinking inside your head, ephemeral, unrepeatable</div>
+      </div>
+      <div class="shift-arrow reveal">→</div>
+      <div class="shift-col to reveal">
+        <h4>To</h4>
+        <div class="big"><strong>running versions</strong> of your thinking <em>outside</em> of you</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FILES ============ -->
+<section id="files">
+  <div class="container">
+    <div class="section-label reveal">minimal setup // 02</div>
+
+    <div class="files-intro">
+      <div>
+        <h2 class="section-title reveal">Start with <em>three files.</em></h2>
+      </div>
+      <div>
+        <p class="section-lead reveal" style="margin-bottom:0;">
+          Not a system. Not a second brain. Three small documents that encode <em>how you express, how you choose, and what you believe.</em> The AI uses them as constraints. You get output aligned with you.
+        </p>
+      </div>
+    </div>
+
+    <div class="files-grid">
+      <div class="file-tile reveal">
+        <div class="num">/ 01</div>
+        <div class="fname">Style.md</div>
+        <h3>How you express yourself.</h3>
+        <p>The shape of your voice. What you do and don't do when you write or speak.</p>
+        <ul>
+          <li>tone & rhythm</li>
+          <li>words you avoid</li>
+          <li>formatting defaults</li>
+          <li>insight &gt; length</li>
+        </ul>
+      </div>
+
+      <div class="file-tile reveal">
+        <div class="num">/ 02</div>
+        <div class="fname">Decisions.md</div>
+        <h3>How you make choices.</h3>
+        <p>The heuristics you reach for. What you optimize for. What you refuse.</p>
+        <ul>
+          <li>prioritization rules</li>
+          <li>trade-offs you accept</li>
+          <li>things you opt out of</li>
+          <li>default leverage</li>
+        </ul>
+      </div>
+
+      <div class="file-tile reveal">
+        <div class="num">/ 03</div>
+        <div class="fname">Principles.md</div>
+        <h3>What you believe.</h3>
+        <p>The underlying values that bias everything else. The soul of the system.</p>
+        <ul>
+          <li>what you value</li>
+          <li>what you won't trade</li>
+          <li>your worldview</li>
+          <li>long-held convictions</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLAYGROUND ============ -->
+<section id="playground" class="playground">
+  <div class="container">
+    <div class="section-label reveal">interactive // 03</div>
+    <h2 class="section-title reveal">md-fy <em>yourself.</em></h2>
+    <p class="section-lead reveal">Answer in fragments, not essays. Watch your three files assemble in real time. Copy them out, paste them into any chat, see what comes back.</p>
+
+    <div class="playground-wrap">
+      <!-- INPUT -->
+      <div class="pg-input">
+        <div class="pg-step">
+          <label><span class="num">01.</span> Your name or handle</label>
+          <input type="text" id="in-name" placeholder="e.g. Alex" value="">
+        </div>
+
+        <div class="pg-step">
+          <label><span class="num">02.</span> How do you want to come across?</label>
+          <div class="hint">pick any that fit — or none</div>
+          <div class="chip-row" data-group="style">
+            <div class="chip" data-v="direct, no warmup">direct</div>
+            <div class="chip" data-v="minimal, structured">minimal</div>
+            <div class="chip" data-v="warm, conversational">warm</div>
+            <div class="chip" data-v="precise, technical">precise</div>
+            <div class="chip" data-v="playful, irreverent">playful</div>
+            <div class="chip" data-v="poetic, lyrical">poetic</div>
+            <div class="chip" data-v="analytical, measured">analytical</div>
+          </div>
+        </div>
+
+        <div class="pg-step">
+          <label><span class="num">03.</span> Things you refuse to do in writing</label>
+          <div class="hint">one per line — what you never say or do</div>
+          <textarea id="in-never" placeholder="no corporate fluff&#10;no needless hedging&#10;no &quot;as an AI&quot; energy"></textarea>
+        </div>
+
+        <div class="pg-step">
+          <label><span class="num">04.</span> What do you optimize for when choosing?</label>
+          <div class="chip-row" data-group="optim">
+            <div class="chip" data-v="long-term leverage over short-term reward">leverage</div>
+            <div class="chip" data-v="depth over breadth">depth</div>
+            <div class="chip" data-v="speed of iteration">speed</div>
+            <div class="chip" data-v="quality over quantity">quality</div>
+            <div class="chip" data-v="autonomy and optionality">autonomy</div>
+            <div class="chip" data-v="learning rate">learning</div>
+            <div class="chip" data-v="compounding returns">compounding</div>
+          </div>
+        </div>
+
+        <div class="pg-step">
+          <label><span class="num">05.</span> What do you actively avoid?</label>
+          <div class="hint">traps, anti-patterns, things you've learned to say no to</div>
+          <textarea id="in-avoid" placeholder="low-signal meetings&#10;work that can't be undone easily&#10;arguing with strangers online"></textarea>
+        </div>
+
+        <div class="pg-step">
+          <label><span class="num">06.</span> Pick the beliefs you hold</label>
+          <div class="chip-row" data-group="principles">
+            <div class="chip" data-v="truth over comfort">truth &gt; comfort</div>
+            <div class="chip" data-v="simplicity over sophistication">simplicity &gt; sophistication</div>
+            <div class="chip" data-v="depth over speed">depth &gt; speed</div>
+            <div class="chip" data-v="systems over goals">systems &gt; goals</div>
+            <div class="chip" data-v="clarity over consensus">clarity &gt; consensus</div>
+            <div class="chip" data-v="craft over hustle">craft &gt; hustle</div>
+            <div class="chip" data-v="curiosity over certainty">curiosity &gt; certainty</div>
+            <div class="chip" data-v="range over specialization">range &gt; specialization</div>
+          </div>
+        </div>
+
+        <div class="pg-step">
+          <label><span class="num">07.</span> Add your own principle</label>
+          <div class="hint">the thing you actually believe, in your words</div>
+          <textarea id="in-belief" placeholder="you don't need permission to build&#10;the boring discipline is the edge"></textarea>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="pg-output">
+        <div class="pg-output-header">
+          <div class="pg-tabs">
+            <div class="pg-tab active" data-tab="style">Style.md</div>
+            <div class="pg-tab" data-tab="decisions">Decisions.md</div>
+            <div class="pg-tab" data-tab="principles">Principles.md</div>
+          </div>
+          <div class="pg-actions">
+            <button class="icon-btn" id="btn-copy">copy</button>
+            <button class="icon-btn" id="btn-download">download</button>
+          </div>
+        </div>
+        <div class="pg-file" id="pg-file"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section id="how">
+  <div class="container">
+    <div class="section-label reveal">how it works // 04</div>
+    <h2 class="section-title reveal">The whole loop, <em>in four moves.</em></h2>
+
+    <div class="flow">
+      <div class="flow-step reveal">
+        <div class="step-num">i.</div>
+        <h4>Write small, structured files.</h4>
+        <p>Each one encodes a single pattern — voice, decisions, values, a project, a workflow. Keep them terse.</p>
+      </div>
+      <div class="flow-step reveal">
+        <div class="step-num">ii.</div>
+        <h4>Provide them to an LLM.</h4>
+        <p>Paste as context, attach as a project, or keep in a folder you reuse. They become constraints for every reply.</p>
+      </div>
+      <div class="flow-step reveal">
+        <div class="step-num">iii.</div>
+        <h4>Receive output shaped by you.</h4>
+        <p>The AI writes in your cadence, prioritizes by your rules, passes outputs through your principles.</p>
+      </div>
+      <div class="flow-step reveal">
+        <div class="step-num">iv.</div>
+        <h4>Refine. Compress. Re-run.</h4>
+        <p>Each iteration exposes vague thinking. Rewrite the file. The system — and you — get sharper.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRINCIPLES / TRUTHS ============ -->
+<section class="principles">
+  <div class="container">
+    <div class="section-label">six truths // 05</div>
+    <h2 class="section-title">What mdfication <em>actually is.</em></h2>
+
+    <div class="principle-list">
+      <div class="principle">
+        <div class="p-num">01</div>
+        <div class="p-title">Not for <em>storage.</em><br>For <em>operation.</em></div>
+        <div class="p-body">A notes app holds information. An md system <em>runs</em> — it shapes every AI output you touch, every prompt you write, every decision you externalize.</div>
+      </div>
+      <div class="principle">
+        <div class="p-num">02</div>
+        <div class="p-title">Structure is <em>implicit instruction.</em></div>
+        <div class="p-body">Headings, bullets, short lines — LLMs attend to structure before content. Your formatting is already telling the model what to value.</div>
+      </div>
+      <div class="principle">
+        <div class="p-num">03</div>
+        <div class="p-title">Capture <em>decisions,</em> not facts.</div>
+        <div class="p-body">Bios and self-descriptions decay fast. Decision traces — the why behind your choices — compound into an increasingly accurate model of you.</div>
+      </div>
+      <div class="principle">
+        <div class="p-num">04</div>
+        <div class="p-title">Writing it down <em>clarifies</em> it.</div>
+        <div class="p-body">You can't md-fy vague thinking. The exercise itself exposes hand-waving. That friction is the feature.</div>
+      </div>
+      <div class="principle">
+        <div class="p-num">05</div>
+        <div class="p-title">Without reuse, it's a <em>graveyard.</em></div>
+        <div class="p-body">Files you don't reach for aren't a system. The discipline is in putting them back into the context — over and over.</div>
+      </div>
+      <div class="principle">
+        <div class="p-num">06</div>
+        <div class="p-title">It's a <em>model</em> of you.<br>Not you.</div>
+        <div class="p-body">The point isn't perfect replication. The point is a useful, editable, auditable approximation that removes you from the bottleneck.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CLOSING ============ -->
+<section class="closing">
+  <div class="section-label" style="justify-content:center;">begin // 06</div>
+  <h2 class="section-title">If you can <em>describe</em> how you think,<br>you can begin to <em>run it.</em></h2>
+  <div class="sig">— the core principle</div>
+  <div class="one-line">$ mdfy --self</div>
+</section>
+
+<footer>
+  <div>mdfy // a manual for thinking in files</div>
+  <div>built with markdown, served with intent</div>
+</footer>
+
+<script>
+  // ========== NAV SCROLL STATE ==========
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  // ========== REVEAL ON SCROLL ==========
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // ========== PLAYGROUND STATE ==========
+  const state = {
+    name: '',
+    style: new Set(),
+    never: '',
+    optim: new Set(),
+    avoid: '',
+    principles: new Set(),
+    belief: ''
+  };
+
+  // Chip toggles
+  document.querySelectorAll('.chip-row').forEach(row => {
+    const group = row.dataset.group;
+    row.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if(!chip) return;
+      chip.classList.toggle('active');
+      const val = chip.dataset.v;
+      const set = state[group];
+      if(set.has(val)) set.delete(val); else set.add(val);
+      render();
+    });
+  });
+
+  // Text inputs
+  ['in-name','in-never','in-avoid','in-belief'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => {
+      if(id==='in-name') state.name = el.value;
+      if(id==='in-never') state.never = el.value;
+      if(id==='in-avoid') state.avoid = el.value;
+      if(id==='in-belief') state.belief = el.value;
+      render();
+    });
+  });
+
+  // Tabs
+  let currentTab = 'style';
+  document.querySelectorAll('.pg-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.pg-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentTab = tab.dataset.tab;
+      render();
+    });
+  });
+
+  // ========== FILE BUILDERS ==========
+  function linesFromTextarea(txt){
+    return txt.split('\n').map(s => s.trim()).filter(Boolean);
+  }
+
+  function buildStyle(){
+    const name = state.name.trim() || 'you';
+    const styleBullets = [...state.style];
+    const neverLines = linesFromTextarea(state.never);
+
+    let out = `# Style.md\n\n`;
+    out += `> how ${name} expresses.\n\n`;
+    out += `## voice\n\n`;
+    if(styleBullets.length){
+      styleBullets.forEach(b => out += `- ${b}\n`);
+    } else {
+      out += `- [pick traits in step 02]\n`;
+    }
+    out += `\n## never\n\n`;
+    if(neverLines.length){
+      neverLines.forEach(n => out += `- ${n}\n`);
+    } else {
+      out += `- [add your nevers in step 03]\n`;
+    }
+    out += `\n## defaults\n\n`;
+    out += `- insight > length\n`;
+    out += `- structure > narrative\n`;
+    out += `- cut adjectives before nouns\n`;
+    return out;
+  }
+
+  function buildDecisions(){
+    const name = state.name.trim() || 'you';
+    const optims = [...state.optim];
+    const avoidLines = linesFromTextarea(state.avoid);
+
+    let out = `# Decisions.md\n\n`;
+    out += `> how ${name} chooses.\n\n`;
+    out += `## optimize for\n\n`;
+    if(optims.length){
+      optims.forEach(o => out += `- ${o}\n`);
+    } else {
+      out += `- [pick optimizations in step 04]\n`;
+    }
+    out += `\n## avoid\n\n`;
+    if(avoidLines.length){
+      avoidLines.forEach(a => out += `- ${a}\n`);
+    } else {
+      out += `- [list your anti-patterns in step 05]\n`;
+    }
+    out += `\n## when in doubt\n\n`;
+    out += `- pick the option that creates the most optionality\n`;
+    out += `- pick the reversible path first\n`;
+    out += `- pick the thing that compounds\n`;
+    return out;
+  }
+
+  function buildPrinciples(){
+    const name = state.name.trim() || 'you';
+    const ps = [...state.principles];
+    const beliefs = linesFromTextarea(state.belief);
+
+    let out = `# Principles.md\n\n`;
+    out += `> what ${name} believes.\n\n`;
+    out += `## core\n\n`;
+    if(ps.length){
+      ps.forEach(p => out += `- ${p}\n`);
+    } else {
+      out += `- [select beliefs in step 06]\n`;
+    }
+    if(beliefs.length){
+      out += `\n## held personally\n\n`;
+      beliefs.forEach(b => out += `- ${b}\n`);
+    }
+    out += `\n## the line\n\n`;
+    out += `> understand your mind — or run it.\n`;
+    return out;
+  }
+
+  // ========== SYNTAX HIGHLIGHT ==========
+  function highlight(md){
+    // escape html
+    let s = md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    // headings
+    s = s.replace(/^(# .+)$/gm, '<span class="h1">$1</span>');
+    s = s.replace(/^(## .+)$/gm, '<span class="h2">$1</span>');
+    s = s.replace(/^(### .+)$/gm, '<span class="h3">$1</span>');
+    // quotes
+    s = s.replace(/^(&gt; .+)$/gm, '<span class="quote">$1</span>');
+    // bullets
+    s = s.replace(/^(- )/gm, '<span class="bullet">$1</span>');
+    // dim brackets
+    s = s.replace(/(\[.+?\])/g, '<span class="dim">$1</span>');
+    return s;
+  }
+
+  // ========== RENDER ==========
+  const fileEl = document.getElementById('pg-file');
+  function currentFile(){
+    if(currentTab === 'style') return buildStyle();
+    if(currentTab === 'decisions') return buildDecisions();
+    return buildPrinciples();
+  }
+  function render(){
+    const md = currentFile();
+    fileEl.innerHTML = highlight(md);
+  }
+  render();
+
+  // ========== COPY & DOWNLOAD ==========
+  const copyBtn = document.getElementById('btn-copy');
+  copyBtn.addEventListener('click', async () => {
+    try{
+      await navigator.clipboard.writeText(currentFile());
+      copyBtn.textContent = 'copied ✓';
+      copyBtn.classList.add('flash');
+      setTimeout(() => {
+        copyBtn.textContent = 'copy';
+        copyBtn.classList.remove('flash');
+      }, 1600);
+    } catch(e){
+      copyBtn.textContent = 'err';
+      setTimeout(() => copyBtn.textContent = 'copy', 1600);
+    }
+  });
+
+  const downloadBtn = document.getElementById('btn-download');
+  downloadBtn.addEventListener('click', () => {
+    // bundle all three files
+    const zipText =
+      buildStyle() + '\n\n---\n\n' +
+      buildDecisions() + '\n\n---\n\n' +
+      buildPrinciples();
+    const blob = new Blob([zipText], {type:'text/markdown'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safeName = (state.name.trim() || 'you').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    a.download = `mdfy-${safeName}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    downloadBtn.textContent = 'saved ✓';
+    downloadBtn.classList.add('flash');
+    setTimeout(() => {
+      downloadBtn.textContent = 'download';
+      downloadBtn.classList.remove('flash');
+    }, 1600);
+  });
+</script>
+
+</body>
+</html>
